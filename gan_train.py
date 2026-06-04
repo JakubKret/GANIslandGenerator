@@ -34,7 +34,10 @@ def main():
 
     batch_size = 64
     latent_dim = 100
-    epochs = 10
+    epochs = 50
+    save_interval=10
+
+    os.makedirs("checkpoints", exist_ok=True)
 
     dataset = ProceduralIslandDataset(num_islands=2000, size=64)
     dataloader = DataLoader(dataset, batch_size=batch_size, shuffle=True)
@@ -59,7 +62,6 @@ def main():
             label_fake = torch.zeros((current_batch_size, 1), device=device)
 
             netD.zero_grad()
-
             output_real = netD(real_islands)
             loss_D_real = criterion(output_real, label_real)
 
@@ -83,10 +85,18 @@ def main():
 
         print(f"Epoka [{epoch}/{epochs}] | Błąd Policjanta: {loss_D.item():.4f} | Błąd Fałszerza: {loss_G.item():.4f}")
 
-        if epoch % 5 == 0 or epoch == epochs:
+        if epoch % save_interval == 0 or epoch == epochs:
             with torch.no_grad():
                 generated = netG(fixed_noise)
                 save_generated_islands(generated, epoch)
+
+            checkpoint_path = f"checkpoints/island_gan_epoch_{epoch}.pt"
+            torch.save({
+                'epoch': epoch,
+                'netG_state_dict': netG.state_dict(),
+                'netD_state_dict': netD.state_dict()
+            }, checkpoint_path)
+            print(f"Zapisano stan obu sieci do: {checkpoint_path}")
 
     print("\nTrening zakończony! Sprawdź wygenerowane pliki .png w folderze projektu.")
 
